@@ -1,117 +1,146 @@
-# Implementation-of-Decision-Tree-Regressor-Model-for-Predicting-the-Salary-of-the-Employee
-
+# Implementation of Random Forest Algorithm for Weather Prediction
 ## AIM:
-To write a program to implement the Decision Tree Regressor Model for Predicting the Salary of the Employee.
+To write a program to predict daily temperature , PM2.5 pollution level and Energy based on environmental sensor data using Random Forest Algorithm.
+
+## Problem Statement and Dataset
+
+
 
 ## Equipments Required:
 1. Hardware – PCs
 2. Anaconda – Python 3.7 Installation / Jupyter notebook
 
 ## Algorithm
-1.Import necessary libraries (pandas, sklearn, metrics, etc.).
-2.Load the dataset from CSV file into a pandas DataFrame.
-3.Explore the data using head(), info(), isnull().sum().
-4.Encode categorical features (e.g., Position) using LabelEncoder.
-5.Select features (X) - Position, Level.
-6.Select target (y) - Salary.
-7.Split dataset into training and testing sets (80%-20%).
-8.Initialize the DecisionTreeRegressor model.
-9.Train the model using training data (fit).
-10.Predict salaries for test data.
-11.Evaluate performance using R2 score.
-12'Optionally visualize the tree or print feature importances. """))
+
+1. Load and preprocess the weather sensor data.
+2. Extract relevant environmental and time features.
+3. Split the data into training and testing sets.
+4. Train Random Forest models for temperature, PM2.5, and energy.
+5. Predict the outputs and calculate MAE, RMSE, and R².
+
 ## Program:
-```
+```PYTHON
 /*
-Program to implement the Decision Tree Regressor Model for Predicting the Salary of the Employee.
-Developed by: Kishorekumar S
-RegisterNumber:212224040162
-
+Program to implement the Random Forest Algorithm to predict daily temperature , PM2.5 pollution level and Energy based on environmental sensor data.
 */
-```
 
-```
+
 import pandas as pd
 import numpy as np
-import matplotlib.pyplot as plt
-from sklearn.preprocessing import LabelEncoder
-from sklearn.model_selection import train_test_split
-from sklearn.tree import DecisionTreeRegressor, plot_tree
-from sklearn import metrics
-import warnings
-warnings.filterwarnings("ignore")
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-# 1) Load dataset
-csv_path = "Salary.csv"    # <-- Change path if needed
-try:
-    data = pd.read_csv(csv_path)
-except FileNotFoundError:
-    raise FileNotFoundError(f"File not found at: {csv_path}. Update the path.")
+df = pd.read_csv("weather-station-eee-block_2024_07_13.csv")
 
-print("Dataset Loaded Successfully!\n")
+df["time"] = pd.to_datetime(df["time"])
+df = df.sort_values("time").reset_index(drop=True)
 
-# 2) Data exploration
-print("Shape:", data.shape)
-display(data.head())
-print("\nInfo:")
-display(data.info())
-print("\nMissing Values:\n", data.isnull().sum())
+df["hour"] = df["time"].dt.hour
+df["dayofyear"] = df["time"].dt.dayofyear
+df["month"] = df["time"].dt.month
+df["dayofweek"] = df["time"].dt.dayofweek
 
-# 3) Encode categorical column 'Position'
-if "Position" in data.columns:
-    le = LabelEncoder()
-    data["Position"] = le.fit_transform(data["Position"])
-    print("\nLabel Encoding Mapping (Position):")
-    mapping = dict(zip(le.classes_, le.transform(le.classes_)))
-    print(mapping)
+features = [
+    "hum",
+    "co2",
+    "illumination",
+    "pressure",
+    "pm2_5",
+    "pm10",
+    "wind_direction_angle",
+    "wind_speed",
+    "wind_speed_level",
+    "tsr",
+    "hour",
+    "dayofyear",
+    "month",
+    "dayofweek"
+]
 
-# 4) Select features and target
-X = data[["Position", "Level"]]
-y = data["Salary"]
+X = df[features]
+X = X.fillna(X.mean())
 
-print("\nFeature Sample:")
-display(X.head())
-print("\nTarget Sample:")
-display(y.head())
+y_temp = df["tem"].fillna(df["tem"].mean())
+y_pollution = df["pm2_5"].fillna(df["pm2_5"].mean())
+y_energy = df["tsr"].fillna(df["tsr"].mean())
 
-# 5) Train-test split
-X_train, X_test, Y_train, Y_test = train_test_split(
-    X, y, test_size=0.2, random_state=2
+split = int(len(X) * 0.8)
+
+X_train = X.iloc[:split]
+X_test = X.iloc[split:]
+
+y_train_temp = y_temp.iloc[:split]
+y_test_temp = y_temp.iloc[split:]
+
+y_train_pollution = y_pollution.iloc[:split]
+y_test_pollution = y_pollution.iloc[split:]
+
+y_train_energy = y_energy.iloc[:split]
+y_test_energy = y_energy.iloc[split:]
+
+temp_model = RandomForestRegressor(
+    n_estimators=300,
+    min_samples_leaf=2,
+    random_state=42,
+    n_jobs=-1
 )
-print(f"\nTrain Size: {X_train.shape}, Test Size: {X_test.shape}")
 
-# 6) Initialize and train Decision Tree Regressor
-dt = DecisionTreeRegressor(random_state=10)
-dt.fit(X_train, Y_train)
-print("\nModel Training Completed!")
+pollution_model = RandomForestRegressor(
+    n_estimators=300,
+    min_samples_leaf=2,
+    random_state=42,
+    n_jobs=-1
+)
 
-# 7) Predict on test data
-y_pred = dt.predict(X_test)
-print("\nPredicted Salaries:", y_pred)
+energy_model = RandomForestRegressor(
+    n_estimators=300,
+    min_samples_leaf=2,
+    random_state=42,
+    n_jobs=-1
+)
 
-# 8) Evaluate model using R² Score
-r2 = metrics.r2_score(Y_test, y_pred)
-print(f"\nR² Score: {r2:.4f}")
+temp_model.fit(X_train, y_train_temp)
+pollution_model.fit(X_train, y_train_pollution)
+energy_model.fit(X_train, y_train_energy)
 
-# 9) Visualize Decision Tree
-plt.figure(figsize=(12,8))
-plot_tree(dt, feature_names=["Position", "Level"], filled=True)
-plt.title("Decision Tree Regressor for Salary Prediction")
-plt.show()
+temp_pred = temp_model.predict(X_test)
+pollution_pred = pollution_model.predict(X_test)
+energy_pred = energy_model.predict(X_test)
 
-# 10) Feature Importances
-importances = pd.Series(dt.feature_importances_, index=["Position", "Level"])
-print("\nFeature Importances:")
-display(importances)
+mae_temp = mean_absolute_error(y_test_temp, temp_pred)
+rmse_temp = np.sqrt(mean_squared_error(y_test_temp, temp_pred))
+r2_temp = r2_score(y_test_temp, temp_pred)
+
+mae_pollution = mean_absolute_error(y_test_pollution, pollution_pred)
+rmse_pollution = np.sqrt(mean_squared_error(y_test_pollution, pollution_pred))
+r2_pollution = r2_score(y_test_pollution, pollution_pred)
+
+mae_energy = mean_absolute_error(y_test_energy, energy_pred)
+rmse_energy = np.sqrt(mean_squared_error(y_test_energy, energy_pred))
+r2_energy = r2_score(y_test_energy, energy_pred)
+
+print("Random Forest Results")
+print("---------------------")
+
+print("\nTemperature Prediction")
+print("MAE  :", f"{mae_temp:.2f}")
+print("RMSE :", f"{rmse_temp:.2f}")
+print("R2   :", f"{r2_temp:.2f}")
+
+print("\nPM2.5 Pollution Prediction")
+print("MAE  :", f"{mae_pollution:.2f}")
+print("RMSE :", f"{rmse_pollution:.2f}")
+print("R2   :", f"{r2_pollution:.2f}")
+
+print("\nEnergy Prediction")
+print("MAE  :", f"{mae_energy:.2f}")
+print("RMSE :", f"{rmse_energy:.2f}")
+print("R2   :", f"{r2_energy:.2f}")
 ```
 
-
 ## Output:
-<img width="809" height="670" alt="image" src="https://github.com/user-attachments/assets/9f3e4a10-1db6-4548-a4b4-324d8947c551" />
-<img width="1713" height="687" alt="image" src="https://github.com/user-attachments/assets/4a98fa3f-db33-4dea-8e2e-607aac12c833" />
-<img width="1131" height="817" alt="image" src="https://github.com/user-attachments/assets/c44b6487-2f02-4abe-9b0b-b9895731372f" />
 
-
+<img width="552" height="292" alt="image" src="https://github.com/user-attachments/assets/f3f27bf4-f822-4cc1-9d24-e353c949921f" />
 
 ## Result:
-Thus the program to implement the Decision Tree Regressor Model for Predicting the Salary of the Employee is written and verified using python programming.
+Thus,a python program to predict daily temperature , PM2.5 pollution level and Energy based on environmental sensor data using Random Forest Algorithm has completed successfully.
